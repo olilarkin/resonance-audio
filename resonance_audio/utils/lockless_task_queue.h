@@ -20,8 +20,9 @@ limitations under the License.
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <vector>
+
+#include "utils/inline_task.h"
 
 namespace vraudio {
 
@@ -30,7 +31,7 @@ namespace vraudio {
 class LocklessTaskQueue {
  public:
   // Alias for the task closure type.
-  typedef std::function<void()> Task;
+  typedef InlineTask Task;
 
   // Constructor. Preallocates nodes on the task queue list.
   //

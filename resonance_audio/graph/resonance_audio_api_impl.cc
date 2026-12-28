@@ -38,7 +38,7 @@ namespace vraudio {
 namespace {
 
 // Support 50 setter calls for 512 sources.
-const size_t kMaxNumTasksOnTaskQueue = 50 * 512;
+const size_t kMaxNumTasksOnTaskQueue = 4096;
 
 // User warning/notification messages.
 static const char* kBadInputPointerMessage = "Ignoring nullptr buffer";

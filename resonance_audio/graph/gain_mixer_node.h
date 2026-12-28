@@ -59,6 +59,9 @@ class GainMixerNode : public ProcessingNode {
   // Gain mixer.
   GainMixer gain_mixer_;
 
+  // Gains of the input being mixed, kept to avoid allocating while rendering.
+  std::vector<float> gains_;
+
   // Global system settings.
   const SystemSettings& system_settings_;
 };

@@ -29,7 +29,9 @@ GainMixerNode::GainMixerNode(const AttenuationType& attenuation_type,
     : mute_enabled_(false),
       attenuation_type_(attenuation_type),
       gain_mixer_(num_channels, system_settings.GetFramesPerBuffer()),
-      system_settings_(system_settings) {}
+      system_settings_(system_settings) {
+  gains_.reserve(num_channels);
+}
 
 void GainMixerNode::SetMute(bool mute_enabled) { mute_enabled_ = mute_enabled; }
 
@@ -56,8 +58,8 @@ const AudioBuffer* GainMixerNode::AudioProcess(const NodeInput& input) {
       const float target_gain =
           source_parameters->attenuations[attenuation_type_];
       const size_t num_channels = input_buffer->num_channels();
-      gain_mixer_.AddInput(*input_buffer,
-                           std::vector<float>(num_channels, target_gain));
+      gains_.assign(num_channels, target_gain);
+      gain_mixer_.AddInput(*input_buffer, gains_);
     }
   }
   return gain_mixer_.GetOutput();
