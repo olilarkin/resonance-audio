@@ -19,6 +19,7 @@ limitations under the License.
 #include "third_party/SADIE_hrtf_database/generated/hrtf_assets.h"
 #include "ambisonics/utils.h"
 #include "base/logging.h"
+#include "base/simd_utils.h"
 #include "dsp/resampler.h"
 #include "utils/planar_interleaved_conversion.h"
 
@@ -52,6 +53,13 @@ std::unique_ptr<AudioBuffer> CreateShHrirsFromWav(const Wav& wav,
     std::unique_ptr<AudioBuffer> resampled_sh_hrirs(new AudioBuffer(
         num_channels, resampler->GetNextOutputLength(sh_hrir_length)));
     resampler->Process(*sh_hrirs, resampled_sh_hrirs.get());
+    // The resampler preserves the waveform, but the gain of a filter grows with
+    // the number of taps that sample it.
+    const float gain = static_cast<float>(wav_sample_rate_hz) /
+                       static_cast<float>(target_sample_rate_hz);
+    for (auto& channel : *resampled_sh_hrirs) {
+      ScalarMultiply(channel.size(), gain, channel.begin(), channel.begin());
+    }
     return resampled_sh_hrirs;
   }
   return sh_hrirs;

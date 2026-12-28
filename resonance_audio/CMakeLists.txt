@@ -277,6 +277,7 @@ if (BUILD_RESONANCE_AUDIO_TESTS)
             ${RA_SOURCE_DIR}/dsp/partitioned_fft_filter_test.cc
             ${RA_SOURCE_DIR}/dsp/reflections_processor_test.cc
             ${RA_SOURCE_DIR}/dsp/resampler_test.cc
+            ${RA_SOURCE_DIR}/dsp/sh_hrir_creator_test.cc
             ${RA_SOURCE_DIR}/dsp/shoe_box_room_test.cc
             ${RA_SOURCE_DIR}/dsp/spectral_reverb_test.cc
             ${RA_SOURCE_DIR}/dsp/stereo_panner_test.cc
