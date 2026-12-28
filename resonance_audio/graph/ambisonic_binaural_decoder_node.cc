@@ -31,8 +31,8 @@ AmbisonicBinauralDecoderNode::AmbisonicBinauralDecoderNode(
     : system_settings_(system_settings),
       num_ambisonic_channels_(GetNumPeriphonicComponents(ambisonic_order)),
       is_stereo_speaker_mode_(system_settings_.IsStereoSpeakerModeEnabled()),
-      num_frames_processed_on_empty_input_(
-          system_settings_.GetFramesPerBuffer()),
+      num_tail_frames_(0),
+      num_frames_processed_on_empty_input_(0),
       stereo_output_buffer_(kNumStereoChannels,
                             system_settings.GetFramesPerBuffer()),
       silence_input_buffer_(num_ambisonic_channels_,
@@ -47,6 +47,8 @@ AmbisonicBinauralDecoderNode::AmbisonicBinauralDecoderNode(
   std::unique_ptr<AudioBuffer> sh_hrirs = CreateShHrirsFromAssets(
       sh_hrir_filename, system_settings_.GetSampleRateHz(), resampler);
   CHECK_EQ(sh_hrirs->num_channels(), num_ambisonic_channels_);
+  num_tail_frames_ = sh_hrirs->num_frames();
+  num_frames_processed_on_empty_input_ = num_tail_frames_;
   ambisonic_binaural_decoder_.reset(new AmbisonicBinauralDecoder(
       *sh_hrirs, system_settings_.GetFramesPerBuffer(), fft_manager));
 }
@@ -63,7 +65,7 @@ const AudioBuffer* AmbisonicBinauralDecoderNode::AudioProcess(
   const size_t num_frames = system_settings_.GetFramesPerBuffer();
   const AudioBuffer* input_buffer = input.GetSingleInput();
   if (input_buffer == nullptr) {
-    if (num_frames_processed_on_empty_input_ < num_frames &&
+    if (num_frames_processed_on_empty_input_ < num_tail_frames_ &&
         !was_stereo_speaker_mode_enabled) {
       // If we have no input, generate a silent input buffer until the node
       // states are cleared.

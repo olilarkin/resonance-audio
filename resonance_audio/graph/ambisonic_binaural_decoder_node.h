@@ -64,6 +64,10 @@ class AmbisonicBinauralDecoderNode : public ProcessingNode {
   // Ambisonic decoder used to render binaural output.
   std::unique_ptr<AmbisonicBinauralDecoder> ambisonic_binaural_decoder_;
 
+  // Number of frames to process after the input ends, for the filters to ring
+  // out.
+  size_t num_tail_frames_;
+
   size_t num_frames_processed_on_empty_input_;
 
   // Stereo output buffer.
