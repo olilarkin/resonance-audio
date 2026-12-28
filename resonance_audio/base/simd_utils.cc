@@ -54,6 +54,16 @@ inline size_t GetNumChunks(size_t length) { return length / SIMD_LENGTH; }
 
 inline size_t GetLeftoverSamples(size_t length) { return length % SIMD_LENGTH; }
 
+// The samples left for the scalar loop of functions whose chunked loop is only
+// compiled with SIMD: all of them without it, when the remainder is always 0.
+inline size_t GetUnchunkedSamples(size_t length) {
+#ifdef SIMD_DISABLED
+  return length;
+#else
+  return GetLeftoverSamples(length);
+#endif  // SIMD_DISABLED
+}
+
 template <typename T>
 inline bool IsAlignedTemplated(const T* pointer) {
   return reinterpret_cast<uintptr_t>(pointer) % kSimdSizeBytes == 0;
@@ -455,7 +465,7 @@ void ReciprocalSqrt(size_t length, const float* input, float* output) {
 #endif  // SIMD_SSE
 
   // Apply to samples at the end that were missed by the SIMD chunking.
-  const size_t leftover_samples = GetLeftoverSamples(length);
+  const size_t leftover_samples = GetUnchunkedSamples(length);
   DCHECK_GE(length, leftover_samples);
   for (size_t i = length - leftover_samples; i < length; ++i) {
     output[i] = FastReciprocalSqrt(input[i]);
@@ -504,7 +514,7 @@ void Sqrt(size_t length, const float* input, float* output) {
 #endif  // SIMD_SSE
 
   // Apply to samples at the end that were missed by the SIMD chunking.
-  const size_t leftover_samples = GetLeftoverSamples(length);
+  const size_t leftover_samples = GetUnchunkedSamples(length);
   DCHECK_GE(length, leftover_samples);
   for (size_t i = length - leftover_samples; i < length; ++i) {
     output[i] = 1.0f / FastReciprocalSqrt(input[i]);
@@ -650,7 +660,7 @@ void ApproxComplexMagnitude(size_t length, const float* input, float* output) {
 #endif  // SIMD_SSE
 
   // Apply to samples at the end that were missed by the SIMD chunking.
-  const size_t leftover_samples = GetLeftoverSamples(length);
+  const size_t leftover_samples = GetUnchunkedSamples(length);
   DCHECK_GE(length, leftover_samples);
   for (size_t i = length - leftover_samples; i < length; ++i) {
     const size_t real_index = i * 2;
