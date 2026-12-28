@@ -156,6 +156,23 @@ extern "C" EXPORT_API ResonanceAudioApi* CreateResonanceAudioApiWithProfile(
 extern "C" EXPORT_API float GetBinauralProfileLengthSeconds(
     BinauralProfile profile);
 
+// Sets the filters of |kObrAmbient| or |kObrReverberant| from memory, in place
+// of those that are compiled in. A program can leave those out, as they are
+// large, and load the ones it needs: define RESONANCE_AUDIO_EXTERNAL_ROOM_FILTERS
+// and omit obr_filters_ambient.cc and obr_filters_reverberant.cc. The filters
+// must then be set before an instance is created with the profile.
+//
+// Not thread-safe. Call it while no instance is being created.
+//
+// @param profile |kObrAmbient| or |kObrReverberant|.
+// @param samples Contents of a file that pack_obr_filters.py wrote, which must
+//     stay valid while instances are created. Null for the compiled ones.
+// @param num_samples Number of samples.
+// @return False if the profile has no such filters or the size is wrong.
+extern "C" EXPORT_API bool SetBinauralProfileFilters(BinauralProfile profile,
+                                                     const int16* samples,
+                                                     size_t num_samples);
+
 // The ResonanceAudioApi library renders high-quality spatial audio. It provides
 // methods to binaurally render virtual sound sources with simulated room
 // acoustics. In addition, it supports decoding and binaural rendering of

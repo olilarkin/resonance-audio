@@ -40,4 +40,10 @@ extern "C" EXPORT_API float GetBinauralProfileLengthSeconds(
   return GetShHrirLengthSeconds(profile);
 }
 
+extern "C" EXPORT_API bool SetBinauralProfileFilters(BinauralProfile profile,
+                                                     const int16* samples,
+                                                     size_t num_samples) {
+  return SetShHrirsForProfile(profile, samples, num_samples);
+}
+
 }  // namespace vraudio

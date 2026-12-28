@@ -11,3 +11,7 @@ First to third order. `generate_obr_filters.py <oar checkout>` writes
 - Direct: anechoic HRIRs, 256 samples
 - Ambient: BRIRs with moderate room reflections, 8192 samples
 - Reverberant: BRIRs with a stronger room response, 8192 samples
+
+The last two are large. `pack_obr_filters.py ambient|reverberant <output file>`
+writes one to a file, for programs that load it with
+`SetBinauralProfileFilters()` instead of compiling it in.

@@ -78,28 +78,65 @@ struct ObrFilter {
   int num_frames;
 };
 
+const int kNumObrOrders = 3;
+
+// Filters of the profiles that have a room, in the layout of
+// |SetShHrirsForProfile|, where they replace those that are compiled in.
+const int16* external_ambient = nullptr;
+const int16* external_reverberant = nullptr;
+
+// Finds the filter of an order in the layout of |SetShHrirsForProfile|.
+ObrFilter GetExternalFilter(const int16* samples, int num_frames,
+                            int ambisonic_order) {
+  for (int order = 1; order < ambisonic_order; ++order) {
+    samples += 2 * num_frames * GetNumPeriphonicComponents(order);
+  }
+  return {samples,
+          samples + num_frames * GetNumPeriphonicComponents(ambisonic_order),
+          num_frames};
+}
+
+// The pointers are null if the filters are neither compiled in nor set.
 ObrFilter GetObrFilter(BinauralProfile profile, int ambisonic_order) {
   using namespace obr_filters;  // NOLINT
   CHECK_GE(ambisonic_order, 1);
-  CHECK_LE(ambisonic_order, 3);
-  static const ObrFilter kFilters[3][3] = {
-      {{kDirect1L, kDirect1R, kDirectFrames},
-       {kDirect2L, kDirect2R, kDirectFrames},
-       {kDirect3L, kDirect3R, kDirectFrames}},
-      {{kAmbient1L, kAmbient1R, kAmbientFrames},
-       {kAmbient2L, kAmbient2R, kAmbientFrames},
-       {kAmbient3L, kAmbient3R, kAmbientFrames}},
-      {{kReverberant1L, kReverberant1R, kReverberantFrames},
-       {kReverberant2L, kReverberant2R, kReverberantFrames},
-       {kReverberant3L, kReverberant3R, kReverberantFrames}}};
-  switch (profile) {
-    case kObrAmbient:
-      return kFilters[1][ambisonic_order - 1];
-    case kObrReverberant:
-      return kFilters[2][ambisonic_order - 1];
-    default:
-      return kFilters[0][ambisonic_order - 1];
+  CHECK_LE(ambisonic_order, kNumObrOrders);
+  const int index = ambisonic_order - 1;
+  if (profile == kObrAmbient) {
+    if (external_ambient != nullptr) {
+      return GetExternalFilter(external_ambient, kAmbientFrames,
+                               ambisonic_order);
+    }
+#ifdef RESONANCE_AUDIO_EXTERNAL_ROOM_FILTERS
+    return {nullptr, nullptr, kAmbientFrames};
+#else
+    static const ObrFilter kFilters[kNumObrOrders] = {
+        {kAmbient1L, kAmbient1R, kAmbientFrames},
+        {kAmbient2L, kAmbient2R, kAmbientFrames},
+        {kAmbient3L, kAmbient3R, kAmbientFrames}};
+    return kFilters[index];
+#endif
   }
+  if (profile == kObrReverberant) {
+    if (external_reverberant != nullptr) {
+      return GetExternalFilter(external_reverberant, kReverberantFrames,
+                               ambisonic_order);
+    }
+#ifdef RESONANCE_AUDIO_EXTERNAL_ROOM_FILTERS
+    return {nullptr, nullptr, kReverberantFrames};
+#else
+    static const ObrFilter kFilters[kNumObrOrders] = {
+        {kReverberant1L, kReverberant1R, kReverberantFrames},
+        {kReverberant2L, kReverberant2R, kReverberantFrames},
+        {kReverberant3L, kReverberant3R, kReverberantFrames}};
+    return kFilters[index];
+#endif
+  }
+  static const ObrFilter kFilters[kNumObrOrders] = {
+      {kDirect1L, kDirect1R, kDirectFrames},
+      {kDirect2L, kDirect2R, kDirectFrames},
+      {kDirect3L, kDirect3R, kDirectFrames}};
+  return kFilters[index];
 }
 
 }  // namespace
@@ -137,6 +174,7 @@ ShHrirPair CreateShHrirsForProfile(BinauralProfile profile, int ambisonic_order,
     return sh_hrirs;
   }
   const ObrFilter filter = GetObrFilter(profile, ambisonic_order);
+  CHECK_NOTNULL(filter.left);
   const size_t num_channels = GetNumPeriphonicComponents(ambisonic_order);
   sh_hrirs.left =
       CreateShHrirs(filter.left, filter.num_frames, num_channels,
@@ -145,6 +183,23 @@ ShHrirPair CreateShHrirsForProfile(BinauralProfile profile, int ambisonic_order,
       CreateShHrirs(filter.right, filter.num_frames, num_channels,
                     kObrSampleRateHz, target_sample_rate_hz, resampler);
   return sh_hrirs;
+}
+
+bool SetShHrirsForProfile(BinauralProfile profile, const int16* samples,
+                          size_t num_samples) {
+  if (profile != kObrAmbient && profile != kObrReverberant) {
+    return false;
+  }
+  size_t expected = 0;
+  for (int order = 1; order <= kNumObrOrders; ++order) {
+    expected += 2 * GetObrFilter(profile, order).num_frames *
+                GetNumPeriphonicComponents(order);
+  }
+  if (samples != nullptr && num_samples != expected) {
+    return false;
+  }
+  (profile == kObrAmbient ? external_ambient : external_reverberant) = samples;
+  return true;
 }
 
 float GetShHrirGroupDelaySeconds(BinauralProfile profile) {

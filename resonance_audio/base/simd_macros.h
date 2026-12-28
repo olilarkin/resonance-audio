@@ -18,8 +18,10 @@ limitations under the License.
 #define RESONANCE_AUDIO_BASE_SIMD_MACROS_H_
 
 #if !defined(DISABLE_SIMD) && (defined(__x86_64__) || defined(_M_X64) || \
-                               defined(i386) || defined(_M_IX86))
-// SSE1 is enabled.
+                               defined(i386) || defined(_M_IX86) || \
+                               defined(__wasm_simd128__))
+// SSE1 is enabled. Emscripten has it on top of WebAssembly SIMD, with the flags
+// -msimd128 -msse.
 #include <xmmintrin.h>
 typedef __m128 SimdVector;
 #define SIMD_SSE

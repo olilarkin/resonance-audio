@@ -74,6 +74,10 @@ ShHrirPair CreateShHrirsForProfile(BinauralProfile profile, int ambisonic_order,
                                    int target_sample_rate_hz,
                                    Resampler* resampler);
 
+// Implements |SetBinauralProfileFilters|.
+bool SetShHrirsForProfile(BinauralProfile profile, const int16* samples,
+                          size_t num_samples);
+
 // Returns the average group delay in seconds of the HRIRs of |profile|, for
 // signals that bypass them to stay aligned with those that do not.
 float GetShHrirGroupDelaySeconds(BinauralProfile profile);

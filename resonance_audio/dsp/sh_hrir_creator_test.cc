@@ -17,6 +17,7 @@ limitations under the License.
 #include "dsp/sh_hrir_creator.h"
 
 #include <cmath>
+#include <vector>
 
 #include "third_party/googletest/googletest/include/gtest/gtest.h"
 #include "dsp/resampler.h"
@@ -76,6 +77,48 @@ TEST(ShHrirCreatorTest, ProfilesTest) {
         EXPECT_EQ(ear->num_frames(), num_frames);
         EXPECT_NEAR(Magnitude((*ear)[0], 500.0, 48000.0), level, 6.0);
       }
+    }
+  }
+}
+
+// Tests that filters set from memory replace the compiled ones, and that their
+// layout is orders 1 to 3, left ear before right.
+TEST(ShHrirCreatorTest, FiltersFromMemoryTest) {
+  const size_t kNumFrames = 8192;
+  std::vector<int16> samples;
+  for (int order = 1; order <= 3; ++order) {
+    for (const int ear : {0, 1}) {
+      samples.insert(samples.end(), kNumFrames * (order + 1) * (order + 1),
+                     static_cast<int16>(1000 * order + 100 * ear));
+    }
+  }
+  EXPECT_FALSE(SetShHrirsForProfile(kSadie, samples.data(), samples.size()));
+  EXPECT_FALSE(
+      SetShHrirsForProfile(kObrDirect, samples.data(), samples.size()));
+  EXPECT_FALSE(
+      SetShHrirsForProfile(kObrAmbient, samples.data(), samples.size() - 1));
+
+  Resampler resampler;
+  for (const auto profile : {kObrAmbient, kObrReverberant}) {
+    const auto compiled =
+        CreateShHrirsForProfile(profile, 2, "", 48000, &resampler);
+    EXPECT_TRUE(SetShHrirsForProfile(profile, samples.data(), samples.size()));
+    for (int order = 1; order <= 3; ++order) {
+      const auto hrirs =
+          CreateShHrirsForProfile(profile, order, "", 48000, &resampler);
+      const size_t last_channel = (order + 1) * (order + 1) - 1;
+      for (const size_t frame : {size_t(0), kNumFrames - 1}) {
+        EXPECT_NEAR((*hrirs.left)[last_channel][frame], 1000 * order / 32767.0,
+                    1e-4);
+        EXPECT_NEAR((*hrirs.right)[last_channel][frame],
+                    (1000 * order + 100) / 32767.0, 1e-4);
+      }
+    }
+    EXPECT_TRUE(SetShHrirsForProfile(profile, nullptr, 0));
+    const auto restored =
+        CreateShHrirsForProfile(profile, 2, "", 48000, &resampler);
+    for (size_t frame = 0; frame < kNumFrames; ++frame) {
+      ASSERT_EQ((*restored.left)[0][frame], (*compiled.left)[0][frame]);
     }
   }
 }
