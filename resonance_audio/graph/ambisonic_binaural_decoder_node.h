@@ -38,11 +38,12 @@ class AmbisonicBinauralDecoderNode : public ProcessingNode {
   //
   // @param system_settings Global system configuration.
   // @param ambisonic_order Ambisonic order.
-  // @param sh_hrir_filename Filename to load the HRIR data from.
+  // @param profile Filters to use.
+  // @param sh_hrir_filename Filename to load the HRIR data of |kSadie| from.
   // @param fft_manager Pointer to a manager to perform FFT transformations.
   // @resampler Pointer to a resampler used to convert HRIRs to the system rate.
   AmbisonicBinauralDecoderNode(const SystemSettings& system_settings,
-                               int ambisonic_order,
+                               int ambisonic_order, BinauralProfile profile,
                                const std::string& sh_hrir_filename,
                                FftManager* fft_manager, Resampler* resampler);
 

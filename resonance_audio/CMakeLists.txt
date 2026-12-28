@@ -38,6 +38,18 @@ set(SADIE_HRTFS_SOURCE
         )
 add_library(SadieHrtfsObj OBJECT ${SADIE_HRTFS_SOURCE})
 
+# Build the filters of the Open Binaural Renderer.
+set(OBR_FILTERS_DIR "${PROJECT_SOURCE_DIR}/third_party/open_binaural_renderer/generated")
+add_library(ObrFiltersObj OBJECT
+        ${OBR_FILTERS_DIR}/obr_filters.h
+        ${OBR_FILTERS_DIR}/obr_filters_ambient.cc
+        ${OBR_FILTERS_DIR}/obr_filters_direct.cc
+        ${OBR_FILTERS_DIR}/obr_filters_reverberant.cc
+        )
+if (UNIX)
+    set_target_properties(ObrFiltersObj PROPERTIES COMPILE_FLAGS -fPIC)
+endif (UNIX)
+
 # Build Resonance Audio.
 set(RA_SOURCES
         ${PROJECT_SOURCE_DIR}/platforms/common/utils.cc
@@ -220,11 +232,13 @@ if (BUILD_RESONANCE_AUDIO_API)
     # Build shared library
     add_library(ResonanceAudioShared SHARED $<TARGET_OBJECTS:ResonanceAudioObj>
             $<TARGET_OBJECTS:SadieHrtfsObj>
+            $<TARGET_OBJECTS:ObrFiltersObj>
             $<TARGET_OBJECTS:PffftObj>)
 
     # Build static library
     add_library(ResonanceAudioStatic STATIC $<TARGET_OBJECTS:ResonanceAudioObj>
             $<TARGET_OBJECTS:SadieHrtfsObj>
+            $<TARGET_OBJECTS:ObrFiltersObj>
             $<TARGET_OBJECTS:PffftObj>)
 
     set(RA_INSTALL_DIR "${INSTALL_DIR}/resonance_audio/")
@@ -310,6 +324,7 @@ if (BUILD_RESONANCE_AUDIO_TESTS)
                                            $<TARGET_OBJECTS:gtest>
                                            $<TARGET_OBJECTS:ResonanceAudioObj>
                                            $<TARGET_OBJECTS:SadieHrtfsObj>
+                                           $<TARGET_OBJECTS:ObrFiltersObj>
                                            $<TARGET_OBJECTS:PffftObj>)
 
     target_include_directories(ResonanceAudioUnitTests PRIVATE "${EIGEN3_INCLUDE_DIR}/")

@@ -25,6 +25,12 @@ namespace vraudio {
 AmbisonicBinauralDecoder::AmbisonicBinauralDecoder(const AudioBuffer& sh_hrirs,
                                                    size_t frames_per_buffer,
                                                    FftManager* fft_manager)
+    : AmbisonicBinauralDecoder(sh_hrirs, nullptr, frames_per_buffer,
+                               fft_manager) {}
+
+AmbisonicBinauralDecoder::AmbisonicBinauralDecoder(
+    const AudioBuffer& sh_hrirs, const AudioBuffer* sh_hrirs_right,
+    size_t frames_per_buffer, FftManager* fft_manager)
     : fft_manager_(fft_manager),
       freq_input_(kNumMonoChannels, NextPowTwo(frames_per_buffer) * 2),
       filtered_input_(kNumMonoChannels, frames_per_buffer) {
@@ -39,6 +45,17 @@ AmbisonicBinauralDecoder::AmbisonicBinauralDecoder(const AudioBuffer& sh_hrirs,
     sh_hrir_filters_.emplace_back(
         new PartitionedFftFilter(filter_size, frames_per_buffer, fft_manager_));
     sh_hrir_filters_[i]->SetTimeDomainKernel(sh_hrirs[i]);
+  }
+  if (sh_hrirs_right == nullptr) {
+    return;
+  }
+  CHECK_EQ(sh_hrirs_right->num_channels(), num_channels);
+  CHECK_EQ(sh_hrirs_right->num_frames(), filter_size);
+  sh_hrir_filters_right_.reserve(num_channels);
+  for (size_t i = 0; i < num_channels; ++i) {
+    sh_hrir_filters_right_.emplace_back(
+        new PartitionedFftFilter(filter_size, frames_per_buffer, fft_manager_));
+    sh_hrir_filters_right_[i]->SetTimeDomainKernel((*sh_hrirs_right)[i]);
   }
 }
 
@@ -61,7 +78,13 @@ void AmbisonicBinauralDecoder::Process(const AudioBuffer& input,
     fft_manager_->FreqFromTimeDomain(input[channel], freq_input_channel);
     sh_hrir_filters_[channel]->Filter(*freq_input_channel);
     sh_hrir_filters_[channel]->GetFilteredSignal(filtered_input_channel);
-    if (degree < 0) {
+    if (!sh_hrir_filters_right_.empty()) {
+      *output_channel_0 += *filtered_input_channel;
+      sh_hrir_filters_right_[channel]->Filter(*freq_input_channel);
+      sh_hrir_filters_right_[channel]->GetFilteredSignal(
+          filtered_input_channel);
+      *output_channel_1 += *filtered_input_channel;
+    } else if (degree < 0) {
       // Degree is negative: spherical harmonic is asymetric.
       // So add contributions to the left channel and subtract from the right
       // channel.

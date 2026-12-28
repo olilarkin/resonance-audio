@@ -71,8 +71,10 @@ SourceGraphConfig GetSourceGraphConfigFromRenderingMode(
 
 ResonanceAudioApiImpl::ResonanceAudioApiImpl(size_t num_channels,
                                              size_t frames_per_buffer,
-                                             int sample_rate_hz)
-    : system_settings_(num_channels, frames_per_buffer, sample_rate_hz),
+                                             int sample_rate_hz,
+                                             BinauralProfile profile)
+    : system_settings_(num_channels, frames_per_buffer, sample_rate_hz,
+                       profile),
       task_queue_(kMaxNumTasksOnTaskQueue),
       source_id_counter_(0) {
   if (num_channels != kNumStereoChannels) {

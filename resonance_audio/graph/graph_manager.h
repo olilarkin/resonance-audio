@@ -343,6 +343,10 @@ class GraphManager {
   // Mono mixer node to accumulate the early reflection sources.
   std::shared_ptr<GainMixerNode> reflections_gain_mixer_node_;
 
+  // Mixer node of the early reflections if they do not share the first order
+  // filters of the sources. Null if they do.
+  std::shared_ptr<MixerNode> reflections_mixer_node_;
+
   // Reverb node.
   std::shared_ptr<ReverbNode> reverb_node_;
 

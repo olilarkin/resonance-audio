@@ -40,6 +40,7 @@ if (BUILD_WWISE_SOUND_ENGINE_PLUGIN)
             ${RESONANCE_AUDIO_WWISE_PLUGIN_STATIC_SOURCES}
             ${RESONANCE_AUDIO_WWISE_PLUGIN_SHARED_SOURCES}
             $<TARGET_OBJECTS:ResonanceAudioObj>
+            $<TARGET_OBJECTS:ObrFiltersObj>
             $<TARGET_OBJECTS:SadieHrtfsObj>
             $<TARGET_OBJECTS:PffftObj>)
     target_include_directories(ResonanceAudioFXShared PRIVATE ${WWISE_SDK_INCLUDE_DIR})
@@ -49,6 +50,7 @@ if (BUILD_WWISE_SOUND_ENGINE_PLUGIN)
     add_library(ResonanceAudioFXStatic STATIC
             ${RESONANCE_AUDIO_WWISE_PLUGIN_STATIC_SOURCES}
             $<TARGET_OBJECTS:ResonanceAudioObj>
+            $<TARGET_OBJECTS:ObrFiltersObj>
             $<TARGET_OBJECTS:SadieHrtfsObj>
             $<TARGET_OBJECTS:PffftObj>)
     target_include_directories(ResonanceAudioFXStatic PRIVATE ${WWISE_SDK_INCLUDE_DIR})
@@ -155,6 +157,7 @@ if (WIN32 AND BUILD_WWISE_AUTHORING_PLUGIN)
     add_library(ResonanceAudio SHARED ${RESONANCE_AUDIO_WWISE_AUTHORING_SOURCES}
             ${RESONANCE_AUDIO_WWISE_PLUGIN_STATIC_SOURCES}
             $<TARGET_OBJECTS:ResonanceAudioObj>
+            $<TARGET_OBJECTS:ObrFiltersObj>
             $<TARGET_OBJECTS:SadieHrtfsObj>
             $<TARGET_OBJECTS:PffftObj>)
     target_include_directories(ResonanceAudio PRIVATE ${WWISE_SDK_INCLUDE_DIR})

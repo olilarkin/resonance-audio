@@ -122,6 +122,18 @@ struct ReverbProperties {
   float gain;
 };
 
+// Binaural filters that sound objects and soundfields are rendered with.
+enum BinauralProfile {
+  // Anechoic HRIRs of the SADIE database, assumed to be symmetric.
+  kSadie = 0,
+  // Anechoic HRIRs of the Open Binaural Renderer.
+  kObrDirect,
+  // Binaural room responses of the Open Binaural Renderer: moderate reflections.
+  kObrAmbient,
+  // Binaural room responses of the Open Binaural Renderer: a stronger room.
+  kObrReverberant,
+};
+
 class ResonanceAudioApi;
 
 // Factory method to create a |ResonanceAudioApi| instance. Caller must
@@ -132,6 +144,17 @@ class ResonanceAudioApi;
 // @param sample_rate_hz System sample rate.
 extern "C" EXPORT_API ResonanceAudioApi* CreateResonanceAudioApi(
     size_t num_channels, size_t frames_per_buffer, int sample_rate_hz);
+
+// As |CreateResonanceAudioApi|, which uses |kSadie|, with a choice of binaural
+// filters. Early reflections are always rendered with anechoic filters.
+extern "C" EXPORT_API ResonanceAudioApi* CreateResonanceAudioApiWithProfile(
+    size_t num_channels, size_t frames_per_buffer, int sample_rate_hz,
+    BinauralProfile profile);
+
+// Returns the length in seconds of the filters of |profile|: how long they ring
+// after the input ends.
+extern "C" EXPORT_API float GetBinauralProfileLengthSeconds(
+    BinauralProfile profile);
 
 // The ResonanceAudioApi library renders high-quality spatial audio. It provides
 // methods to binaurally render virtual sound sources with simulated room

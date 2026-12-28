@@ -24,6 +24,7 @@ limitations under the License.
 
 #include "dsp/distance_attenuation.h"
 #include "dsp/gain.h"
+#include "dsp/sh_hrir_creator.h"
 #include "dsp/stereo_panner.h"
 
 namespace vraudio {
@@ -32,7 +33,9 @@ NearFieldEffectNode::NearFieldEffectNode(SourceId source_id,
                                          const SystemSettings& system_settings)
     : pan_gains_({0.0f, 0.0f}),
       near_field_processor_(system_settings.GetSampleRateHz(),
-                            system_settings.GetFramesPerBuffer()),
+                            system_settings.GetFramesPerBuffer(),
+                            GetShHrirGroupDelaySeconds(
+                                system_settings.GetBinauralProfile())),
       system_settings_(system_settings),
       output_buffer_(kNumStereoChannels, system_settings.GetFramesPerBuffer()) {
   output_buffer_.set_source_id(source_id);

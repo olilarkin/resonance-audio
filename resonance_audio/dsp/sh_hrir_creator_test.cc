@@ -56,4 +56,28 @@ TEST(ShHrirCreatorTest, GainIsIndependentOfSampleRateTest) {
   }
 }
 
+// Tests the size and the level of the filters of every profile and order.
+TEST(ShHrirCreatorTest, ProfilesTest) {
+  Resampler resampler;
+  const auto sadie = CreateShHrirsForProfile(kSadie, 3, kSadieFilename, 48000,
+                                             &resampler);
+  EXPECT_EQ(sadie.right, nullptr);
+  const double level = Magnitude((*sadie.left)[0], 500.0, 48000.0);
+  for (const auto profile : {kObrDirect, kObrAmbient, kObrReverberant}) {
+    const size_t num_frames = profile == kObrDirect ? 256 : 8192;
+    EXPECT_NEAR(GetShHrirLengthSeconds(profile), num_frames / 48000.0, 1e-6);
+    for (int order = 1; order <= 3; ++order) {
+      const auto hrirs =
+          CreateShHrirsForProfile(profile, order, "", 48000, &resampler);
+      ASSERT_NE(hrirs.right, nullptr);
+      for (const auto* ear : {hrirs.left.get(), hrirs.right.get()}) {
+        EXPECT_EQ(ear->num_channels(),
+                  static_cast<size_t>((order + 1) * (order + 1)));
+        EXPECT_EQ(ear->num_frames(), num_frames);
+        EXPECT_NEAR(Magnitude((*ear)[0], 500.0, 48000.0), level, 6.0);
+      }
+    }
+  }
+}
+
 }  // namespace vraudio

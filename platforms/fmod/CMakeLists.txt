@@ -28,6 +28,7 @@ set(RESONANCE_AUDIO_FMOD_PLUGIN_SOURCES
         )
 
 add_library(resonanceaudio SHARED ${RESONANCE_AUDIO_FMOD_PLUGIN_SOURCES} $<TARGET_OBJECTS:ResonanceAudioObj>
+        $<TARGET_OBJECTS:ObrFiltersObj>
         $<TARGET_OBJECTS:SadieHrtfsObj>
         $<TARGET_OBJECTS:PffftObj>)
 target_include_directories(resonanceaudio PRIVATE ${FMOD_SDK_DIR})

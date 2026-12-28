@@ -26,8 +26,8 @@ namespace vraudio {
 
 AmbisonicBinauralDecoderNode::AmbisonicBinauralDecoderNode(
     const SystemSettings& system_settings, int ambisonic_order,
-    const std::string& sh_hrir_filename, FftManager* fft_manager,
-    Resampler* resampler)
+    BinauralProfile profile, const std::string& sh_hrir_filename,
+    FftManager* fft_manager, Resampler* resampler)
     : system_settings_(system_settings),
       num_ambisonic_channels_(GetNumPeriphonicComponents(ambisonic_order)),
       is_stereo_speaker_mode_(system_settings_.IsStereoSpeakerModeEnabled()),
@@ -44,13 +44,15 @@ AmbisonicBinauralDecoderNode::AmbisonicBinauralDecoderNode(
                              system_settings.GetFramesPerBuffer()) {
   silence_input_buffer_.Clear();
   EnableProcessOnEmptyInput(true);
-  std::unique_ptr<AudioBuffer> sh_hrirs = CreateShHrirsFromAssets(
-      sh_hrir_filename, system_settings_.GetSampleRateHz(), resampler);
-  CHECK_EQ(sh_hrirs->num_channels(), num_ambisonic_channels_);
-  num_tail_frames_ = sh_hrirs->num_frames();
+  const ShHrirPair sh_hrirs = CreateShHrirsForProfile(
+      profile, ambisonic_order, sh_hrir_filename,
+      system_settings_.GetSampleRateHz(), resampler);
+  CHECK_EQ(sh_hrirs.left->num_channels(), num_ambisonic_channels_);
+  num_tail_frames_ = sh_hrirs.left->num_frames();
   num_frames_processed_on_empty_input_ = num_tail_frames_;
   ambisonic_binaural_decoder_.reset(new AmbisonicBinauralDecoder(
-      *sh_hrirs, system_settings_.GetFramesPerBuffer(), fft_manager));
+      *sh_hrirs.left, sh_hrirs.right.get(),
+      system_settings_.GetFramesPerBuffer(), fft_manager));
 }
 
 AmbisonicBinauralDecoderNode::~AmbisonicBinauralDecoderNode() {}

@@ -157,6 +157,7 @@ set(RA_UNITY_SOURCE_DIR "${PROJECT_SOURCE_DIR}/platforms/unity")
 if (IOS_DETECTED OR ANDROID)
     set(RA_UNITY_SOURCES
             $<TARGET_OBJECTS:ResonanceAudioObj>
+            $<TARGET_OBJECTS:ObrFiltersObj>
             $<TARGET_OBJECTS:SadieHrtfsObj>
             $<TARGET_OBJECTS:PffftObj>
             ${RA_UNITY_SOURCE_DIR}/unity_nativeaudioplugins.h
@@ -167,6 +168,7 @@ if (IOS_DETECTED OR ANDROID)
 else ()
     set(RA_UNITY_SOURCES
             $<TARGET_OBJECTS:ResonanceAudioObj>
+            $<TARGET_OBJECTS:ObrFiltersObj>
             $<TARGET_OBJECTS:SadieHrtfsObj>
             $<TARGET_OBJECTS:PffftObj>
             $<TARGET_OBJECTS:GeometricalAcousticsObj>
@@ -254,6 +256,7 @@ if (BUILD_GEOMETRICAL_ACOUSTICS_TESTS)
     add_executable(RAGeometricAcousticsUnitTests ${RA_GEO_ACOUSTICS_TESTS}
             $<TARGET_OBJECTS:gtest>
             $<TARGET_OBJECTS:ResonanceAudioObj>
+            $<TARGET_OBJECTS:ObrFiltersObj>
             $<TARGET_OBJECTS:SadieHrtfsObj>
             $<TARGET_OBJECTS:PffftObj>
             $<TARGET_OBJECTS:GeometricalAcousticsObj>)

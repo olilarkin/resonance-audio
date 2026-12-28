@@ -159,4 +159,44 @@ TEST(AmbisonicBinauralDecoderTest, LongSizeFilterTest) {
   }
 }
 
+// Tests that each ear is filtered with its own HRIRs, and that mirrored HRIRs
+// give the same output as symmetric ones.
+TEST(AmbisonicBinauralDecoderTest, AsymmetricFilterTest) {
+  AudioBuffer input(kNumFirstOrderAmbisonicChannels, kFramesPerBuffer);
+  input = GenerateAudioData(kNumFirstOrderAmbisonicChannels, kFramesPerBuffer);
+  AudioBuffer left(kNumFirstOrderAmbisonicChannels, kFramesPerBuffer + 1);
+  left =
+      GenerateAudioData(kNumFirstOrderAmbisonicChannels, kFramesPerBuffer + 1);
+  AudioBuffer mirrored(kNumFirstOrderAmbisonicChannels, kFramesPerBuffer + 1);
+  mirrored = left;
+  // Only the second channel (Y) is asymmetric in first order.
+  for (auto& sample : mirrored[1]) {
+    sample = -sample;
+  }
+  AudioBuffer silence(kNumFirstOrderAmbisonicChannels, kFramesPerBuffer + 1);
+  silence.Clear();
+
+  FftManager fft_manager(kFramesPerBuffer);
+  AmbisonicBinauralDecoder symmetric(left, kFramesPerBuffer, &fft_manager);
+  AmbisonicBinauralDecoder pair(left, &mirrored, kFramesPerBuffer,
+                                &fft_manager);
+  AmbisonicBinauralDecoder left_only(left, &silence, kFramesPerBuffer,
+                                     &fft_manager);
+  AudioBuffer expected(kNumStereoChannels, kFramesPerBuffer);
+  AudioBuffer output(kNumStereoChannels, kFramesPerBuffer);
+  for (int i = 0; i < 3; ++i) {
+    symmetric.Process(input, &expected);
+    pair.Process(input, &output);
+    for (size_t sample = 0; sample < kFramesPerBuffer; ++sample) {
+      EXPECT_NEAR(expected[0][sample], output[0][sample], kEpsilonFloat);
+      EXPECT_NEAR(expected[1][sample], output[1][sample], kEpsilonFloat);
+    }
+    left_only.Process(input, &output);
+    for (size_t sample = 0; sample < kFramesPerBuffer; ++sample) {
+      EXPECT_NEAR(expected[0][sample], output[0][sample], kEpsilonFloat);
+      EXPECT_NEAR(0.0f, output[1][sample], kEpsilonFloat);
+    }
+  }
+}
+
 }  // namespace vraudio

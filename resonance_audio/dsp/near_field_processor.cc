@@ -30,19 +30,16 @@ const float kCrossOverFrequencyHz = 1000.0f;
 // +6dB bass boost factor converted to linear scale.
 const float kBassBoost = 2.0f;
 
-// Average group delay of the HRTF filters in seconds. Please see
-// [internal ref]
-const float kMeanHrtfGroupDelaySeconds = 0.00066667f;
-
 // Average group delay of the shelf-filter in samples.
 const size_t kMeanShelfFilterGroupDelaySamples = 1;
 
 }  // namespace
 
 NearFieldProcessor::NearFieldProcessor(int sample_rate,
-                                       size_t frames_per_buffer)
+                                       size_t frames_per_buffer,
+                                       float hrtf_group_delay_seconds)
     : frames_per_buffer_(frames_per_buffer),
-      delay_compensation_(static_cast<size_t>(kMeanHrtfGroupDelaySeconds *
+      delay_compensation_(static_cast<size_t>(hrtf_group_delay_seconds *
                                               static_cast<float>(sample_rate)) -
                           kMeanShelfFilterGroupDelaySamples),
       lo_pass_filter_(BiquadCoefficients(), frames_per_buffer_),

@@ -39,7 +39,8 @@ class ResonanceAudioApiImpl : public ResonanceAudioApi {
   // @param frames_per_buffer Number of frames per buffer.
   // @param sample_rate_hz System sample rate.
   ResonanceAudioApiImpl(size_t num_channels, size_t frames_per_buffer,
-                        int sample_rate_hz);
+                        int sample_rate_hz,
+                        BinauralProfile profile = kSadie);
 
   ~ResonanceAudioApiImpl() override;
 

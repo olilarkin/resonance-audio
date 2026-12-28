@@ -17,6 +17,7 @@ limitations under the License.
 #include "api/resonance_audio_api.h"
 
 #include "base/logging.h"
+#include "dsp/sh_hrir_creator.h"
 #include "graph/resonance_audio_api_impl.h"
 
 namespace vraudio {
@@ -25,6 +26,18 @@ extern "C" EXPORT_API ResonanceAudioApi* CreateResonanceAudioApi(
     size_t num_channels, size_t frames_per_buffer, int sample_rate_hz) {
   return new ResonanceAudioApiImpl(num_channels, frames_per_buffer,
                                    sample_rate_hz);
+}
+
+extern "C" EXPORT_API ResonanceAudioApi* CreateResonanceAudioApiWithProfile(
+    size_t num_channels, size_t frames_per_buffer, int sample_rate_hz,
+    BinauralProfile profile) {
+  return new ResonanceAudioApiImpl(num_channels, frames_per_buffer,
+                                   sample_rate_hz, profile);
+}
+
+extern "C" EXPORT_API float GetBinauralProfileLengthSeconds(
+    BinauralProfile profile) {
+  return GetShHrirLengthSeconds(profile);
 }
 
 }  // namespace vraudio

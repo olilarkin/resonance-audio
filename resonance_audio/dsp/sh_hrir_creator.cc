@@ -17,6 +17,7 @@ limitations under the License.
 #include "dsp/sh_hrir_creator.h"
 
 #include "third_party/SADIE_hrtf_database/generated/hrtf_assets.h"
+#include "third_party/open_binaural_renderer/generated/obr_filters.h"
 #include "ambisonics/utils.h"
 #include "base/logging.h"
 #include "base/simd_utils.h"
@@ -25,37 +26,42 @@ limitations under the License.
 
 namespace vraudio {
 
-std::unique_ptr<AudioBuffer> CreateShHrirsFromWav(const Wav& wav,
-                                                  int target_sample_rate_hz,
-                                                  Resampler* resampler) {
+namespace {
+
+const int kObrSampleRateHz = 48000;
+
+// Creates SH HRIRs from interleaved samples, resampled if necessary.
+std::unique_ptr<AudioBuffer> CreateShHrirs(const int16* interleaved,
+                                           size_t sh_hrir_length,
+                                           size_t num_channels,
+                                           int source_sample_rate_hz,
+                                           int target_sample_rate_hz,
+                                           Resampler* resampler) {
   DCHECK(resampler);
-  const size_t num_channels = wav.GetNumChannels();
   CHECK(IsValidAmbisonicOrder(num_channels));
 
-  const size_t sh_hrir_length = wav.interleaved_samples().size() / num_channels;
   std::unique_ptr<AudioBuffer> sh_hrirs(
       new AudioBuffer(num_channels, sh_hrir_length));
-  FillAudioBuffer(wav.interleaved_samples(), num_channels, sh_hrirs.get());
+  FillAudioBuffer(interleaved, sh_hrir_length, num_channels, sh_hrirs.get());
 
-  const int wav_sample_rate_hz = wav.GetSampleRateHz();
-  CHECK_GT(wav_sample_rate_hz, 0);
+  CHECK_GT(source_sample_rate_hz, 0);
   CHECK_GT(target_sample_rate_hz, 0);
-  if (wav_sample_rate_hz != target_sample_rate_hz) {
-    if (!Resampler::AreSampleRatesSupported(wav_sample_rate_hz,
+  if (source_sample_rate_hz != target_sample_rate_hz) {
+    if (!Resampler::AreSampleRatesSupported(source_sample_rate_hz,
                                             target_sample_rate_hz)) {
       LOG(FATAL) << "Unsupported sampling rates for loading HRIRs: "
-                 << wav_sample_rate_hz << ", " << target_sample_rate_hz;
+                 << source_sample_rate_hz << ", " << target_sample_rate_hz;
     }
     resampler->ResetState();
     // Resample the SH HRIRs if necessary.
-    resampler->SetRateAndNumChannels(wav_sample_rate_hz, target_sample_rate_hz,
+    resampler->SetRateAndNumChannels(source_sample_rate_hz, target_sample_rate_hz,
                                      num_channels);
     std::unique_ptr<AudioBuffer> resampled_sh_hrirs(new AudioBuffer(
         num_channels, resampler->GetNextOutputLength(sh_hrir_length)));
     resampler->Process(*sh_hrirs, resampled_sh_hrirs.get());
     // The resampler preserves the waveform, but the gain of a filter grows with
     // the number of taps that sample it.
-    const float gain = static_cast<float>(wav_sample_rate_hz) /
+    const float gain = static_cast<float>(source_sample_rate_hz) /
                        static_cast<float>(target_sample_rate_hz);
     for (auto& channel : *resampled_sh_hrirs) {
       ScalarMultiply(channel.size(), gain, channel.begin(), channel.begin());
@@ -63,6 +69,49 @@ std::unique_ptr<AudioBuffer> CreateShHrirsFromWav(const Wav& wav,
     return resampled_sh_hrirs;
   }
   return sh_hrirs;
+}
+
+// Samples of one ear and order of the Open Binaural Renderer's filters.
+struct ObrFilter {
+  const int16* left;
+  const int16* right;
+  int num_frames;
+};
+
+ObrFilter GetObrFilter(BinauralProfile profile, int ambisonic_order) {
+  using namespace obr_filters;  // NOLINT
+  CHECK_GE(ambisonic_order, 1);
+  CHECK_LE(ambisonic_order, 3);
+  static const ObrFilter kFilters[3][3] = {
+      {{kDirect1L, kDirect1R, kDirectFrames},
+       {kDirect2L, kDirect2R, kDirectFrames},
+       {kDirect3L, kDirect3R, kDirectFrames}},
+      {{kAmbient1L, kAmbient1R, kAmbientFrames},
+       {kAmbient2L, kAmbient2R, kAmbientFrames},
+       {kAmbient3L, kAmbient3R, kAmbientFrames}},
+      {{kReverberant1L, kReverberant1R, kReverberantFrames},
+       {kReverberant2L, kReverberant2R, kReverberantFrames},
+       {kReverberant3L, kReverberant3R, kReverberantFrames}}};
+  switch (profile) {
+    case kObrAmbient:
+      return kFilters[1][ambisonic_order - 1];
+    case kObrReverberant:
+      return kFilters[2][ambisonic_order - 1];
+    default:
+      return kFilters[0][ambisonic_order - 1];
+  }
+}
+
+}  // namespace
+
+std::unique_ptr<AudioBuffer> CreateShHrirsFromWav(const Wav& wav,
+                                                  int target_sample_rate_hz,
+                                                  Resampler* resampler) {
+  const size_t num_channels = wav.GetNumChannels();
+  return CreateShHrirs(wav.interleaved_samples().data(),
+                       wav.interleaved_samples().size() / num_channels,
+                       num_channels, wav.GetSampleRateHz(),
+                       target_sample_rate_hz, resampler);
 }
 
 std::unique_ptr<AudioBuffer> CreateShHrirsFromAssets(
@@ -75,6 +124,39 @@ std::unique_ptr<AudioBuffer> CreateShHrirsFromAssets(
   std::istringstream wav_data_stream(*sh_hrir_data);
   std::unique_ptr<const Wav> wav = Wav::CreateOrNull(&wav_data_stream);
   return CreateShHrirsFromWav(*wav, target_sample_rate_hz, resampler);
+}
+
+ShHrirPair CreateShHrirsForProfile(BinauralProfile profile, int ambisonic_order,
+                                   const std::string& sadie_filename,
+                                   int target_sample_rate_hz,
+                                   Resampler* resampler) {
+  ShHrirPair sh_hrirs;
+  if (profile == kSadie) {
+    sh_hrirs.left = CreateShHrirsFromAssets(sadie_filename,
+                                            target_sample_rate_hz, resampler);
+    return sh_hrirs;
+  }
+  const ObrFilter filter = GetObrFilter(profile, ambisonic_order);
+  const size_t num_channels = GetNumPeriphonicComponents(ambisonic_order);
+  sh_hrirs.left =
+      CreateShHrirs(filter.left, filter.num_frames, num_channels,
+                    kObrSampleRateHz, target_sample_rate_hz, resampler);
+  sh_hrirs.right =
+      CreateShHrirs(filter.right, filter.num_frames, num_channels,
+                    kObrSampleRateHz, target_sample_rate_hz, resampler);
+  return sh_hrirs;
+}
+
+float GetShHrirGroupDelaySeconds(BinauralProfile profile) {
+  // The delays that best align the output of |NearFieldProcessor| with the
+  // HRIRs, over all horizontal directions.
+  return profile == kSadie ? 0.00066667f : 0.00225f;
+}
+
+float GetShHrirLengthSeconds(BinauralProfile profile) {
+  // The SADIE HRIRs are as long as OBR's direct ones.
+  return static_cast<float>(GetObrFilter(profile, 1).num_frames) /
+         static_cast<float>(kObrSampleRateHz);
 }
 
 }  // namespace vraudio

@@ -38,6 +38,7 @@ set(RESONANCE_AUDIO_MONITOR_RESOURCES
         ${PROJECT_SOURCE_DIR}/platforms/vst/resources/resonance_audio.png
         )
 add_library(ResonanceAudioMonitorVst MODULE ${RESONANCE_AUDIO_MONITOR_VST} $<TARGET_OBJECTS:ResonanceAudioObj>
+        $<TARGET_OBJECTS:ObrFiltersObj>
         $<TARGET_OBJECTS:SadieHrtfsObj>
         $<TARGET_OBJECTS:PffftObj>)
 target_include_directories(ResonanceAudioMonitorVst PUBLIC ${PROJECT_SOURCE_DIR}/platforms/vst/)

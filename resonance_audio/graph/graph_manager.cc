@@ -160,6 +160,12 @@ const AudioBuffer* GraphManager::GetAmbisonicBuffer() const {
       ambisonic_output_mixer_->AddInput(*ambisonic_buffer);
     }
   }
+  if (reflections_mixer_node_ != nullptr) {
+    const auto* reflections_buffer = reflections_mixer_node_->GetOutputBuffer();
+    if (reflections_buffer != nullptr) {
+      ambisonic_output_mixer_->AddInput(*reflections_buffer);
+    }
+  }
   return ambisonic_output_mixer_->GetOutput();
 }
 
@@ -194,7 +200,22 @@ void GraphManager::InitializeReflectionsGraph() {
   reflections_node_->Connect(reflections_gain_mixer_node_);
   // Reflections are limited to First Order Ambisonics to reduce complexity.
   const int kAmbisonicOrder1 = 1;
-  ambisonic_mixer_nodes_[kAmbisonicOrder1]->Connect(reflections_node_);
+  const BinauralProfile profile = system_settings_.GetBinauralProfile();
+  if (profile != kObrAmbient && profile != kObrReverberant) {
+    ambisonic_mixer_nodes_[kAmbisonicOrder1]->Connect(reflections_node_);
+    return;
+  }
+  // The filters of these profiles have a room of their own. Render the
+  // reflections of the modelled one with anechoic filters.
+  reflections_mixer_node_ = std::make_shared<MixerNode>(
+      system_settings_, GetNumPeriphonicComponents(kAmbisonicOrder1));
+  reflections_mixer_node_->Connect(reflections_node_);
+  auto reflections_decoder_node =
+      std::make_shared<AmbisonicBinauralDecoderNode>(
+          system_settings_, kAmbisonicOrder1, kObrDirect,
+          /*sh_hrir_filename=*/"", &fft_manager_, &resampler_);
+  reflections_decoder_node->Connect(reflections_mixer_node_);
+  stereo_mixer_node_->Connect(reflections_decoder_node);
 }
 
 void GraphManager::CreateAmbisonicPannerSource(SourceId sound_object_source_id,
@@ -265,8 +286,9 @@ void GraphManager::InitializeAmbisonicRendererGraph(
       std::make_shared<MixerNode>(system_settings_, num_channels);
   auto ambisonic_binaural_decoder_node =
       std::make_shared<AmbisonicBinauralDecoderNode>(
-          system_settings_, ambisonic_order, sh_hrir_filename, &fft_manager_,
-          &resampler_);
+          system_settings_, ambisonic_order,
+          system_settings_.GetBinauralProfile(), sh_hrir_filename,
+          &fft_manager_, &resampler_);
   ambisonic_binaural_decoder_node->Connect(
       ambisonic_mixer_nodes_[ambisonic_order]);
   stereo_mixer_node_->Connect(ambisonic_binaural_decoder_node);

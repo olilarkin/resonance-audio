@@ -29,7 +29,8 @@ namespace vraudio {
 // by performing convolution in the spherical harmonics domain. The order (hence
 // the number of channels) of the input must match the order (hence the number
 // of channels) of the spherical harmonic-encoded Head Related Impulse Responses
-// (HRIRs). Assumes that HRIRs are symmetric with respect to the sagittal plane.
+// (HRIRs). The HRIRs of the right ear can be left out if they are symmetric to
+// those of the left one with respect to the sagittal plane.
 class AmbisonicBinauralDecoder {
  public:
   // Constructs an |AmbisonicBinauralDecoder| from an |AudioBuffer| containing
@@ -44,6 +45,15 @@ class AmbisonicBinauralDecoder {
   AmbisonicBinauralDecoder(const AudioBuffer& sh_hrirs,
                            size_t frames_per_buffer, FftManager* fft_manager);
 
+  // As above, with separate HRIRs for each ear.
+  //
+  // @param sh_hrirs_left HRIRs of the left ear.
+  // @param sh_hrirs_right HRIRs of the right ear, of the same size. If null,
+  //   those of the left ear are taken to be symmetric.
+  AmbisonicBinauralDecoder(const AudioBuffer& sh_hrirs_left,
+                           const AudioBuffer* sh_hrirs_right,
+                           size_t frames_per_buffer, FftManager* fft_manager);
+
   // Processes an Ambisonic sound field input and outputs a binaurally decoded
   // stereo buffer.
   //
@@ -55,8 +65,11 @@ class AmbisonicBinauralDecoder {
   // Manager for all FFT related functionality (not owned).
   FftManager* const fft_manager_;
 
-  // Spherical Harmonic HRIR filter kernels.
+  // Spherical Harmonic HRIR filter kernels, of the left ear or of both.
   std::vector<std::unique_ptr<PartitionedFftFilter>> sh_hrir_filters_;
+
+  // Kernels of the right ear. Empty if the HRIRs are symmetric.
+  std::vector<std::unique_ptr<PartitionedFftFilter>> sh_hrir_filters_right_;
 
   // Frequency domain representation of the input signal.
   PartitionedFftFilter::FreqDomainBuffer freq_input_;

@@ -36,7 +36,9 @@ class NearFieldProcessor {
   // @param sample_rate Sampling rate in [Hz].
   // @param frames_per_buffer Number of frames per buffer in the input/output
   //     signal.
-  NearFieldProcessor(int sample_rate, size_t frames_per_buffer);
+  // @param hrtf_group_delay_seconds Average group delay of the HRTF filters.
+  NearFieldProcessor(int sample_rate, size_t frames_per_buffer,
+                     float hrtf_group_delay_seconds);
 
   // Returns currently used delay compensation in samples.
   size_t GetDelayCompensation() const { return delay_compensation_; }

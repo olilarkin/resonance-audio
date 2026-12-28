@@ -34,11 +34,13 @@ class SystemSettings {
   // @param num_output_channels Number of output channels.
   // @param frames_per_buffer Buffer size in frames.
   // @param sample_rate_hz Sample rate.
+  // @param binaural_profile Filters to render binaural output with.
   SystemSettings(size_t num_output_channels, size_t frames_per_buffer,
-                 int sample_rate_hz)
+                 int sample_rate_hz, BinauralProfile binaural_profile = kSadie)
       : sample_rate_hz_(sample_rate_hz),
         frames_per_buffer_(frames_per_buffer),
         num_channels_(num_output_channels),
+        binaural_profile_(binaural_profile),
         head_rotation_(WorldRotation::Identity()),
         head_position_(WorldPosition::Zero()),
         master_gain_(1.0f),
@@ -94,6 +96,11 @@ class SystemSettings {
   //
   // @return Number of output channels.
   size_t GetNumChannels() const { return num_channels_; }
+
+  // Returns the binaural profile.
+  //
+  // @return Filters that binaural output is rendered with.
+  BinauralProfile GetBinauralProfile() const { return binaural_profile_; }
 
   // Returns the head rotation.
   //
@@ -163,6 +170,9 @@ class SystemSettings {
 
   // Number of channels per buffer.
   const size_t num_channels_;
+
+  // Filters that binaural output is rendered with.
+  const BinauralProfile binaural_profile_;
 
   // The most recently updated head rotation and position.
   WorldRotation head_rotation_;
